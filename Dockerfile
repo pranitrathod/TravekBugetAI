@@ -20,6 +20,7 @@ WORKDIR /app
 COPY --from=broker /opt/kafka /opt/kafka
 COPY --from=api /src/target/planner-1.0.0.jar /app/planner.jar
 COPY infra/ /app/
+RUN /opt/kafka/bin/kafka-storage.sh format --cluster-id MkU3OEVBNTcwNTJENDM2Qk --config /app/kraft.properties && mv /tmp/travel-kraft /app/empty-kraft-log
 USER planner
 EXPOSE 8080
 ENTRYPOINT ["bash","/app/start.sh"]

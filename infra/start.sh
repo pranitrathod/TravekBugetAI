@@ -16,14 +16,14 @@ if [[ -z "${REDIS_URL:-}" ]]; then
 fi
 if [[ -z "${KAFKA_BOOTSTRAP_SERVERS:-}" ]]; then
   export KAFKA_HEAP_OPTS="-Xms48m -Xmx96m"
-  export KAFKA_JVM_PERFORMANCE_OPTS="-XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:MaxDirectMemorySize=32m -Xss384k"
+  export KAFKA_JVM_PERFORMANCE_OPTS="-XX:+TieredCompilation -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:MaxDirectMemorySize=32m -Xss384k"
   export LOG_DIR=/tmp/travel-kafka-logs
   if [[ ! -f /tmp/travel-kraft/meta.properties ]]; then
-    /opt/kafka/bin/kafka-storage.sh format --cluster-id MkU3OEVBNTcwNTJENDM2Qk --config /app/kraft.properties
+    cp -R /app/empty-kraft-log /tmp/travel-kraft
   fi
   /opt/kafka/bin/kafka-server-start.sh /app/kraft.properties &
   children+=("$!")
 fi
-java -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Xss384k -Xms40m -Xmx110m -XX:MaxDirectMemorySize=24m -jar /app/planner.jar &
+java -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Xss384k -Xms40m -Xmx110m -XX:MaxDirectMemorySize=24m -jar /app/planner.jar &
 children+=("$!")
 wait -n
