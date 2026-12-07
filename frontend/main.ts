@@ -1,7 +1,7 @@
 import { matchDestination } from "./planner-api";
 import "zone.js";
 import "@angular/compiler";
-import { Component, OnInit } from "@angular/core";
+import { ChangeDetectorRef, Component, inject, OnInit } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { FormsModule } from "@angular/forms";
 import template from "./planner.html";
@@ -39,6 +39,7 @@ class PlannerComponent implements OnInit {
   money = formatMoney;
   readonly Math = Math;
   private generation = 0;
+  private readonly view = inject(ChangeDetectorRef);
 
   interests = "";
   matchMessage = "";
@@ -67,6 +68,7 @@ class PlannerComponent implements OnInit {
         "Matching is unavailable. Choose a destination below.";
     } finally {
       this.matching = false;
+      this.view.markForCheck();
     }
   }
 
@@ -122,6 +124,7 @@ class PlannerComponent implements OnInit {
       this.quote = result;
       this.busy = false;
       this.analysing = true;
+      this.view.markForCheck();
       const options = await scenarios(trip);
       if (version === this.generation) this.options = options;
     } catch (failure) {
@@ -134,6 +137,7 @@ class PlannerComponent implements OnInit {
       if (version === this.generation) {
         this.busy = false;
         this.analysing = false;
+        this.view.markForCheck();
       }
     }
   }
