@@ -17,3 +17,6 @@ BudgetPlanner owns pricing. ScenarioAdvisor owns ranking. PlanController depends
 
 ## Deployment boundaries
 The free showcase co-locates the broker, cache and application. A restart can discard pending analyses; recalculation recreates them. For a production rollout, supply independently managed Kafka and Redis endpoints with authentication, add replicated storage, monitoring, abuse controls and load testing against a target SLO. Saved trips currently have device-local scope.
+
+## Destination matching
+The Java API also trains a small multinomial naive Bayes classifier at startup on labelled travel-interest phrases. It uses add-one smoothing, ignores unknown terms, and returns matching words with its suggestion. This makes the suggestion interpretable without API keys. Its narrow training vocabulary limits coverage. The classifier never determines a monetary amount.

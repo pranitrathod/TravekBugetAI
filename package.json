@@ -1,13 +1,11 @@
 {
   "name": "travelbudget",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "India trip planner with explainable budget scenarios",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "author": "Pranit Rathod",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -20,5 +18,6 @@
     "rxjs": "^7.8.2",
     "typescript": "5.8",
     "zone.js": "^0.15.1"
-  }
+  },
+  "private": true
 }
