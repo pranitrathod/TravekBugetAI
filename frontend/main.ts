@@ -1,7 +1,7 @@
-import { WorldPlanner } from "./world";
-import { matchDestination } from "./planner-api";
 import "zone.js";
 import "@angular/compiler";
+import { WorldPlanner } from "./world";
+import { matchDestination } from "./planner-api";
 import { ChangeDetectorRef, Component, inject, OnInit } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { FormsModule } from "@angular/forms";
