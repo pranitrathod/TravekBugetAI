@@ -362,3 +362,111 @@ footer {
 }
 
 .trip-guide{margin:26px 0;padding:clamp(18px,3vw,36px);background:#e9f0e5;border-radius:16px}.trip-guide .card{margin:14px 0;padding:18px}.trip-guide h3{margin:8px 0}.trip-guide .row{align-items:center;gap:12px}@media print{header,.hero,form,button,.cta{display:none!important}.card{break-inside:avoid}.advice,.trip-guide{border:0;padding:0}main{width:100%}}
+
+
+/* Keep movement in the scenery so the planner stays steady while typing. */
+@media screen {
+  :root {
+    --ink: #123f41;
+    --paper: #f4f4eb;
+    --line: #cddbd4;
+    --white: #fffffa;
+  }
+
+  body {
+    background: radial-gradient(ellipse at top right, #d5e7dc, transparent 55rem), var(--paper);
+  }
+
+  header { background: #fffffacf; }
+  .nav > a:last-child, .cta, .primary, .secondary { border-radius: 2rem; }
+  .nav > a:last-child { padding: .42rem 1rem; border: 1px solid var(--line); }
+  .brandmark { color: #bd512e; }
+
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-height: clamp(345px, 40vw, 485px);
+    margin-bottom: 0;
+    border: 0;
+    border-radius: 28px;
+    background: #103b3f;
+    color: #fffbea;
+  }
+
+  .hero figure {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+  }
+
+  .hero img {
+    object-position: 68% 55%;
+    animation: coast-drift 22s ease-in-out infinite alternate;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #082e32f7 3%, #103b40dc 31%, #18373545 66%, transparent);
+  }
+
+  .hero-copy { padding: clamp(26px, 5vw, 74px); }
+  .hero h1 { margin: 0 0 18px; font-size: clamp(55px, 7.2vw, 102px); }
+  .hero h1 em { color: #ffcf9d; }
+  .hero p { color: #fffbea; line-height: 1.55; }
+  .hero .cta { color: #173c3a; background: #ffdfac; border: 0; }
+  .cta::after { content: "↓"; margin-left: 1.2em; }
+
+  #world {
+    position: relative;
+    width: 94%;
+    margin: -20px auto 44px;
+    padding: clamp(22px, 4vw, 48px);
+    box-shadow: 0 18px 48px #26484212;
+    border-radius: 22px;
+  }
+
+  .eyebrow { color: #486d63; font-size: 11px; }
+  #world > form {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.6fr) minmax(12rem, 1fr) auto;
+    align-items: end;
+    gap: 16px;
+  }
+
+  #world > form label { margin: 0; }
+  input { min-height: 46px; border-radius: 10px; }
+  .primary { min-height: 46px; background: #175656; }
+  .primary:disabled { background: #576e6b; cursor: default; }
+  .cta:hover, .primary:enabled:hover { filter: brightness(1.09); }
+  #world > h2:not(:first-of-type) { margin-top: 42px; }
+  #world > .row { padding: 14px 0; gap: 1rem; }
+  .row > strong { text-align: right; font-variant-numeric: tabular-nums; }
+  #world > .card { background: #f0f6f2; margin-top: 26px; }
+  .trip-guide { background: #f6eedf; }
+  .trip-guide .card { border-left: 4px solid #b76742; }
+  .saved:hover, .secondary:hover { background: #deede4; }
+
+  @keyframes coast-drift {
+    from { transform: scale(1.02); }
+    to { transform: scale(1.10) translateX(-1%); }
+  }
+}
+
+@media screen and (max-width: 760px) {
+  #world > form { grid-template-columns: 1fr; gap: 12px; }
+  #world > form .primary { margin: 2px 0 0; }
+  #world { width: 97%; }
+  .hero::before {
+    background: linear-gradient(90deg, #0c3236f2, #0c3236bc 58%, #0c323646);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero img { animation: none; }
+}
