@@ -26,12 +26,17 @@ export function estimateTrip(city: City, guests: number, nights: number) {
   const meals = domestic ? range(450, 1100) : higherCost ? range(2200, 5000) : range(1000, 3200);
   const local = domestic ? range(150, 450) : range(350, 1200);
   const activities = domestic ? range(200, 700) : range(600, 2200);
+  // Relative daily spending from Budget Your Trip's India city comparison.
+  const dailyUSD: Record<string,number> = {mumbai:77,amritsar:59,'bodh gaya':55,hyderabad:55,bikaner:53,pune:52,lucknow:51,delhi:49,'new delhi':49,haridwar:34,munnar:32,pushkar:31,varanasi:31,chennai:30,srinagar:26,jaipur:20};
+  const cityAverage = domestic ? dailyUSD[city.name.toLowerCase()] : undefined;
+  const scale = cityAverage ? cityAverage / 41 : 1;
   const lines: BudgetLine[] = [
     {label:'Hotels', detail:`${rooms} room(s) × ${nights} nights`, amount:multiply(lodging, rooms * nights)},
     {label:'Food', detail:`${guests} travellers × ${days} days`, amount:multiply(meals, guests * days)},
     {label:'Local transport', detail:'Public transport allowance', amount:multiply(local, guests * days)},
     {label:'Attractions', detail:'Admission allowance', amount:multiply(activities, guests * days)},
   ];
+  for (const line of lines) line.amount = multiply(line.amount, scale);
   if (distance > 40) {
     const surface = domestic && distance < 350;
     const fare = surface ? range(400 + distance * 1.5, 1500 + distance * 4)
@@ -42,7 +47,7 @@ export function estimateTrip(city: City, guests: number, nights: number) {
   }
   const sum = lines.reduce((total, line) => range(total.low + line.amount.low, total.high + line.amount.high), range(0, 0));
   return {
-    lines, total:sum, perPerson:range(sum.low / guests, sum.high / guests),
+    cityBenchmark: Boolean(cityAverage), lines, total:sum, perPerson:range(sum.low / guests, sum.high / guests),
     rail: domestic && distance >= 350 ? multiply(range(600 + distance * 1.25, 1400 + distance * 3.2), guests) : undefined,
     car: multiply(domestic ? range(1500, 3500) : range(3800, 8500), days * Math.ceil(guests / 4)),
   };

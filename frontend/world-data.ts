@@ -14,7 +14,7 @@ export async function cities(name:string, country=''):Promise<City[]> {
   const data = await readJson('https://geocoding-api.open-meteo.com/v1/search?'+params,10000);
   return (data.results || []).filter((city:City)=>Number.isFinite(city.latitude) && Number.isFinite(city.longitude));
 }
-export async function listings(city:City, interests:string):Promise<Listing[]> {
+async function osmListings(city:City, interests:string):Promise<Listing[]> {
   const near = '(around:6000,' + Number(city.latitude) + ',' + Number(city.longitude) + ')';
   const filters = ['[leisure~"^(park|garden)$"]','[tourism~"^(hotel|hostel|guest_house)$"]','[amenity="car_rental"]','[tourism~"^(museum|attraction|viewpoint|gallery|zoo)$"]'];
   const query = '[out:json][timeout:15];'+filters.map(filter=>'nwr'+filter+'[name]'+near+';out tags 35;').join('');
@@ -59,4 +59,27 @@ export function relevance(query:string, documents:string[]):number[] {
     const dot = [...v].reduce((sum,[word,value])=>sum+value*(target.get(word)||0),0);
     return dot/(magnitude(v)*magnitude(target)||1);
   });
+}
+
+export async function listings(city: City, interests: string): Promise<Listing[]> {
+  const groups = [['HOTEL','Stays'], ['RENTAL','Car rentals'], ['SIGHT','Places to visit']];
+  const results = await Promise.allSettled(groups.map(async ([code,category]) => {
+    const params = new URLSearchParams({category:code, lat:String(city.latitude), lon:String(city.longitude)});
+    const rows = await readJson('/api/places?' + params, 12000);
+    return rows.map((row: {name:string;address:string;kind:string;latitude:number;longitude:number}): Listing => ({
+      name:row.name, category, kind:row.kind, description:row.address,
+      url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(row.name+' '+row.address+' '+city.name)
+    }));
+  }));
+  const places: Listing[] = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
+  const missing = groups.filter(([,category]) => !places.some(place => place.category === category));
+  if (missing.length) {
+    try {
+      const extra = await osmListings(city, interests);
+      places.push(...extra.filter(place => missing.some(([,category]) => category === place.category)));
+    } catch (error) {
+      if (!places.length) throw error;
+    }
+  }
+  return places;
 }

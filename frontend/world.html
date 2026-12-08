@@ -15,6 +15,7 @@
   }
   @if (selected && budget) {
     <h2>{{selected.name}}, {{selected.country}}</h2>
+    @if (budget.cityBenchmark) {<p>City-adjusted planning ranges based on relative daily traveller spending. <a href="https://www.budgetyourtrip.com/india/expensive-IN" target="_blank" rel="noopener"><u>Cost benchmark</u></a></p>} @else {<p>Regional fallback rates · city-specific pricing unavailable.</p>}
     <h3>Estimated trip total · {{money(budget.total)}}</h3>
     <p>{{money(budget.perPerson)}} per person. Planning ranges in INR use Mumbai as the departure city. Rates vary with dates, bookings and routes.</p>
     @for (line of budget.lines; track line.label) {
@@ -38,7 +39,7 @@
     @for (category of categories; track category) {
       <h3>{{category}}</h3>
       @for (place of items(category); track place.url) {
-        <a class="saved" style="display:inline-block" [href]="place.url" target="_blank" rel="noopener">{{place.name}}</a>
+        <a class="saved" style="display:inline-block" [href]="place.url" target="_blank" rel="noopener">{{place.name}}<br><small>{{place.description}}</small></a>
       }
       @if (!mapBusy && !mapMessage && !items(category).length) {
         <p>No named listings returned in the searched area.</p>
@@ -48,6 +49,6 @@
       }
       <p><a [href]="maps(category)" target="_blank" rel="noopener"><u>Search {{category.toLowerCase()}} on Google Maps</u></a></p>
     }
-    <small>Directory data © OpenStreetMap contributors. Check availability and prices with the provider.</small>
+    <small>Listings from Esri and OpenStreetMap contributors. Check availability and prices with the provider.</small>
   }
 </section>
