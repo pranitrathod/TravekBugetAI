@@ -16,7 +16,7 @@
     <p role="status">{{mapBusy?'Looking up nearby places…':mapMessage}}</p>
     @for(category of categories;track category){<h3>{{category}}</h3>
       @for(place of items(category);track place.url){<a class="saved" style="display:inline-block" [href]="place.url" target="_blank" rel="noopener">{{place.name}}</a>}
-      @if(!mapBusy && !mapMessage && !items(category).length){<p>No named listings returned within 6 km.</p>}
+      @if(!mapBusy && !mapMessage && !items(category).length){<p>No named listings returned in the searched area.</p>}
       <p><a [href]="maps(category)" target="_blank" rel="noopener"><u>Search {{category.toLowerCase()}} on Google Maps</u></a></p>
     }
     <small>Directory data © OpenStreetMap contributors. Check dates, availability and prices with the provider.</small>

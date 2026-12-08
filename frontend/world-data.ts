@@ -18,13 +18,21 @@ export async function listings(city:City, interests:string):Promise<Listing[]> {
   const near = '(around:6000,' + Number(city.latitude) + ',' + Number(city.longitude) + ')';
   const filters = ['[tourism~"^(hotel|hostel|guest_house)$"]','[amenity="car_rental"]','[tourism~"^(museum|attraction|viewpoint|gallery|zoo)$"]'];
   const query = '[out:json][timeout:15];'+filters.map(filter=>'nwr'+filter+'[name]'+near+';out tags 35;').join('');
-  const data = await readJson('https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:query}),22000);
-  if (data.remark || !Array.isArray(data.elements)) throw new Error('Incomplete map response');
+  let data;
+  try {
+    data = await readJson('https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:query}),15000);
+    if (data.remark || !Array.isArray(data.elements)) throw new Error('Incomplete map response');
+  } catch {
+    // A small downtown map extract keeps the planner useful when Overpass is busy.
+    const box = [city.longitude-0.005,city.latitude-0.005,city.longitude+0.005,city.latitude+0.005];
+    data = await readJson('https://api.openstreetmap.org/api/0.6/map.json?bbox='+box.join(','),15000);
+  }
   const unique = new Map<string,Listing>();
   for (const item of data.elements) {
     const tags = item.tags || {};
     const name = tags['name:en'] || tags.name;
-    if (!name) continue;
+    const tourism = ['hotel','hostel','guest_house','museum','attraction','viewpoint','gallery','zoo'];
+    if (!name || !(tourism.includes(tags.tourism) || tags.amenity==='car_rental')) continue;
     const category = tags.amenity==='car_rental'?'Car rentals':['hotel','hostel','guest_house'].includes(tags.tourism)?'Stays':'Places to visit';
     unique.set(category+name,{name,category,url:'https://www.openstreetmap.org/'+item.type+'/'+item.id,description:[name,tags.tourism,tags.description,tags.historic,tags.artwork_type].filter(Boolean).join(' ')});
   }
