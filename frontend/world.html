@@ -1,13 +1,13 @@
 <section class="advice" id="world">
   <div class="eyebrow">WORLDWIDE PLANNER</div>
-  <h2>Estimate your trip</h2>
+  <h2>Plan your city break</h2>
   <form (ngSubmit)="search()" novalidate>
     <label>Destination city<input name="destination" maxlength="100" [(ngModel)]="query" placeholder="e.g. Pune, Tokyo or New York"></label>
     <div class="pair">
       <label>Travellers<input name="guests" type="number" min="1" max="30" [(ngModel)]="guests"></label>
       <label>Nights<input name="nights" type="number" min="1" max="90" [(ngModel)]="nights"></label>
     </div>
-    <button class="primary" [disabled]="busy || !query.trim()">{{busy ? 'Finding your city…' : 'Estimate my trip'}}</button>
+    <button class="primary" [disabled]="busy || !query.trim()">{{busy ? 'Finding your city…' : 'Build my itinerary'}}</button>
   </form>
   <p role="status">{{status}}</p>
   @for (city of matches; track city.id) {
@@ -24,6 +24,17 @@
       <p><strong>Train / bus alternative · {{money(budget.rail)}}</strong> for the group, where routes operate. Replace the return flight allowance with this range when comparing.</p>
     }
     <p role="status">{{mapBusy ? 'Looking up hotels, attractions and rentals…' : mapMessage}}</p>
+    <section class="trip-guide"><div class="eyebrow">CITY GUIDE</div><h2>Explore {{selected.name}}</h2>
+    <p>{{tripGuests}} travellers · {{tripNights}} nights. Start with sights tagged free, then parks, gardens and viewpoints.</p>
+    @for (day of itinerary; track $index) {
+      <article class="card"><h3>Day {{$index + 1}}</h3>
+      @for (stop of day; track stop.url) {
+        <div class="row"><span><b>{{stop.name}}</b><br><small>{{stop.kind}} · {{stop.fee === 'no' ? 'Free entry listed' : stop.fee === 'yes' ? 'Entry fee listed' : 'Check entry fee'}}</small></span><a [href]="stop.url" target="_blank" rel="noopener"><u>View map</u></a></div>
+      }</article>
+    }
+    @if (!mapBusy && !itinerary.length) {<p>Browse the local sights map for this city.</p><a [href]="maps('Places to visit')" target="_blank" rel="noopener">Open attractions map</a>}
+    <h3>Budget-friendly choices</h3><p>Allow {{money(budget.lines[2].amount)}} for public transport across the group. Reserve {{money(budget.lines[3].amount)}} for paid sights and keep the free stops on your itinerary.</p>
+    <button class="secondary" (click)="printTrip()">Print or save as PDF</button></section>
     @for (category of categories; track category) {
       <h3>{{category}}</h3>
       @for (place of items(category); track place.url) {

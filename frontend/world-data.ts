@@ -2,7 +2,7 @@ export interface City {
   id:number; name:string; country:string; country_code:string; admin1?:string;
   latitude:number; longitude:number;
 }
-export interface Listing { name:string; category:string; url:string; description:string }
+export interface Listing { name:string; category:string; url:string; description:string; kind?:string; fee?:string }
 async function readJson(url:string, milliseconds:number) {
   const response = await fetch(url,{signal:AbortSignal.timeout(milliseconds)});
   if (!response.ok) throw new Error('Provider unavailable');
@@ -16,7 +16,7 @@ export async function cities(name:string, country=''):Promise<City[]> {
 }
 export async function listings(city:City, interests:string):Promise<Listing[]> {
   const near = '(around:6000,' + Number(city.latitude) + ',' + Number(city.longitude) + ')';
-  const filters = ['[tourism~"^(hotel|hostel|guest_house)$"]','[amenity="car_rental"]','[tourism~"^(museum|attraction|viewpoint|gallery|zoo)$"]'];
+  const filters = ['[leisure~"^(park|garden)$"]','[tourism~"^(hotel|hostel|guest_house)$"]','[amenity="car_rental"]','[tourism~"^(museum|attraction|viewpoint|gallery|zoo)$"]'];
   const query = '[out:json][timeout:15];'+filters.map(filter=>'nwr'+filter+'[name]'+near+';out tags 35;').join('');
   let data;
   try {
@@ -32,9 +32,9 @@ export async function listings(city:City, interests:string):Promise<Listing[]> {
     const tags = item.tags || {};
     const name = tags['name:en'] || tags.name;
     const tourism = ['hotel','hostel','guest_house','museum','attraction','viewpoint','gallery','zoo'];
-    if (!name || !(tourism.includes(tags.tourism) || tags.amenity==='car_rental')) continue;
+    if (!name || !(tourism.includes(tags.tourism) || ['park','garden'].includes(tags.leisure) || tags.amenity==='car_rental')) continue;
     const category = tags.amenity==='car_rental'?'Car rentals':['hotel','hostel','guest_house'].includes(tags.tourism)?'Stays':'Places to visit';
-    unique.set(category+name,{name,category,url:'https://www.openstreetmap.org/'+item.type+'/'+item.id,description:[name,tags.tourism,tags.description,tags.historic,tags.artwork_type].filter(Boolean).join(' ')});
+    unique.set(category+name,{name,category,kind:tags.tourism || tags.leisure || tags.amenity,fee:tags.fee,url:'https://www.openstreetmap.org/'+item.type+'/'+item.id,description:[name,tags.tourism,tags.description,tags.historic,tags.artwork_type].filter(Boolean).join(' ')});
   }
   const places = [...unique.values()];
   const score = relevance(interests,places.map(p=>p.description));

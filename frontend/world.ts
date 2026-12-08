@@ -19,6 +19,21 @@ export class WorldPlanner {
   places: Listing[] = [];
   readonly money = formatRange;
   readonly categories = ['Stays', 'Places to visit', 'Car rentals'];
+  itinerary: Listing[][] = [];
+  tripGuests = 0;
+  tripNights = 0;
+  printTrip() { window.print(); }
+
+  private arrangeDays(places: Listing[]) {
+    const sights = places.filter(place => place.category === 'Places to visit');
+    const priority = (place: Listing) => place.fee === 'no' ? 0 :
+      ['park', 'garden', 'viewpoint'].includes(place.kind || '') ? 1 : 2;
+    sights.sort((first, second) => priority(first) - priority(second));
+    const chosen = sights.slice(0, this.tripNights * 2);
+    this.itinerary = Array.from({length: Math.ceil(chosen.length / 2)},
+      (_, index) => chosen.slice(index * 2, index * 2 + 2));
+  }
+
   private view = inject(ChangeDetectorRef);
   private request = 0;
 
@@ -53,6 +68,9 @@ export class WorldPlanner {
   async explore(city: City) {
     if (!this.validTrip()) return;
     const request = ++this.request;
+    this.itinerary = [];
+    this.tripGuests = this.guests;
+    this.tripNights = this.nights;
     this.selected = city;
     this.budget = estimateTrip(city, this.guests, this.nights);
     this.matches = [];
@@ -62,7 +80,10 @@ export class WorldPlanner {
     this.mapBusy = true;
     try {
       const places = await listings(city, 'museum attraction viewpoint gallery historic architecture nature');
-      if (request === this.request) this.places = places;
+      if (request === this.request) {
+        this.places = places;
+        this.arrangeDays(places);
+      }
     } catch {
       if (request === this.request) this.mapMessage = 'The live directory is temporarily unavailable. You can still open map results below.';
     } finally {

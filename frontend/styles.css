@@ -360,3 +360,5 @@ footer {
     font-size: 18px;
   }
 }
+
+.trip-guide{margin:26px 0;padding:clamp(18px,3vw,36px);background:#e9f0e5;border-radius:16px}.trip-guide .card{margin:14px 0;padding:18px}.trip-guide h3{margin:8px 0}.trip-guide .row{align-items:center;gap:12px}@media print{header,.hero,form,button,.cta{display:none!important}.card{break-inside:avoid}.advice,.trip-guide{border:0;padding:0}main{width:100%}}
