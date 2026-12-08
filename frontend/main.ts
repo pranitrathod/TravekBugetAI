@@ -1,3 +1,4 @@
+import { WorldPlanner } from "./world";
 import { matchDestination } from "./planner-api";
 import "zone.js";
 import "@angular/compiler";
@@ -17,7 +18,7 @@ import {
 @Component({
   selector: "travel-app",
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, WorldPlanner],
   template,
 })
 class PlannerComponent implements OnInit {

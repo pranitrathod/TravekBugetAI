@@ -1,0 +1,54 @@
+export interface City {
+  id:number; name:string; country:string; country_code:string; admin1?:string;
+  latitude:number; longitude:number;
+}
+export interface Listing { name:string; category:string; url:string; description:string }
+async function readJson(url:string, milliseconds:number) {
+  const response = await fetch(url,{signal:AbortSignal.timeout(milliseconds)});
+  if (!response.ok) throw new Error('Provider unavailable');
+  return response.json();
+}
+export async function cities(name:string, country=''):Promise<City[]> {
+  const params = new URLSearchParams({name,count:'8',language:'en',format:'json'});
+  if (country) params.set('countryCode',country);
+  const data = await readJson('https://geocoding-api.open-meteo.com/v1/search?'+params,10000);
+  return (data.results || []).filter((city:City)=>Number.isFinite(city.latitude) && Number.isFinite(city.longitude));
+}
+export async function listings(city:City, interests:string):Promise<Listing[]> {
+  const near = '(around:6000,' + Number(city.latitude) + ',' + Number(city.longitude) + ')';
+  const filters = ['[tourism~"^(hotel|hostel|guest_house)$"]','[amenity="car_rental"]','[tourism~"^(museum|attraction|viewpoint|gallery|zoo)$"]'];
+  const query = '[out:json][timeout:15];'+filters.map(filter=>'nwr'+filter+'[name]'+near+';out tags 35;').join('');
+  const data = await readJson('https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:query}),22000);
+  if (data.remark || !Array.isArray(data.elements)) throw new Error('Incomplete map response');
+  const unique = new Map<string,Listing>();
+  for (const item of data.elements) {
+    const tags = item.tags || {};
+    const name = tags['name:en'] || tags.name;
+    if (!name) continue;
+    const category = tags.amenity==='car_rental'?'Car rentals':['hotel','hostel','guest_house'].includes(tags.tourism)?'Stays':'Places to visit';
+    unique.set(category+name,{name,category,url:'https://www.openstreetmap.org/'+item.type+'/'+item.id,description:[name,tags.tourism,tags.description,tags.historic,tags.artwork_type].filter(Boolean).join(' ')});
+  }
+  const places = [...unique.values()];
+  const score = relevance(interests,places.map(p=>p.description));
+  return places.map((p,i)=>({p,score:score[i]})).sort((a,b)=>b.score-a.score).map(item=>item.p);
+}
+// TF-IDF cosine similarity favours distinctive shared terms over common words.
+export function relevance(query:string, documents:string[]):number[] {
+  const words = (s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const corpus = documents.map(words);
+  const vector = (tokens:string[])=>{
+    const weights = new Map<string,number>();
+    for(const term of tokens) {
+      const count = corpus.filter(doc=>doc.includes(term)).length;
+      weights.set(term,(weights.get(term)||0)+1+Math.log((1+corpus.length)/(1+count)));
+    }
+    return weights;
+  };
+  const target = vector(words(query));
+  const magnitude = (v:Map<string,number>)=>Math.hypot(...v.values());
+  return corpus.map(doc=>{
+    const v = vector(doc);
+    const dot = [...v].reduce((sum,[word,value])=>sum+value*(target.get(word)||0),0);
+    return dot/(magnitude(v)*magnitude(target)||1);
+  });
+}
