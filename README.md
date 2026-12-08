@@ -1,22 +1,36 @@
 # TravelBudget AI
-An Angular and Java 21 trip planner for Goa, Jaipur and Munnar. Enter a group budget in INR and compare local trip costs. Saved plans stay on the visitor’s device. All rates are illustrative. Intercity fares are excluded.
 
-## Run the complete stack
-Run `docker build -t travelbudget .` then `docker run --rm -p 8080:8080 travelbudget`. Open http://localhost:8080. The image builds the Angular client, executes the Java tests, and starts Spring Boot, Apache Kafka in KRaft mode, and Redis. Only HTTP is exposed. Redis and Kafka use loopback.
+TravelBudget AI helps a group decide where to go and how long to stay within a rupee budget. Compare Goa, Jaipur and Munnar, or describe your interests and let the app suggest a destination. Each estimate shows accommodation, meals, local transport, activities and a 10% contingency. Prices are illustrative and exclude travel to the destination.
 
-## Follow a request
-1. Angular posts a validated trip to `/api/estimate`. BudgetPlanner computes whole-rupee costs using room nights, guest days and a rounded contingency. This endpoint stays independent of the broker and cache.
-2. Angular posts the same input to `/api/analyses`. A versioned Redis key identifies equivalent trips. On a cache miss the API waits for Kafka acknowledgement before returning a ticket.
-3. A consumer enumerates destination swaps and shorter stays. ScenarioAdvisor ranks feasible savings. Duplicate deliveries overwrite the same Redis key. Each result expires after six hours. The frontend polls the ticket with a bounded retry window.
-4. A broker or cache outage produces an HTTP problem response. Visitors can still view and save a successful estimate.
+[Open the live planner](https://travelbudget-ai-pranit.onrender.com/)
 
-The advisor is an explainable constraint-based search over itinerary alternatives. It does not call a language model or quote live booking prices. No travel PII is required.
+**Try it:** Two travellers spending three nights in Goa get an estimate of **₹19,910**. Keeping the destination and shortening the stay by one night brings it to **₹14,300**, a saving of **₹5,610**.
 
-## Engineering decisions
-BudgetPlanner owns pricing. ScenarioAdvisor owns ranking. PlanController depends on AnalysisQueue and AnalysisCache interfaces. Concrete Kafka and Redis adapters own transport and expiry. The Spring validation layer enforces input limits and the error advice translates dependency failures into HTTP 503. Published events carry only normalized inputs.
+## Architecture
 
-## Deployment boundaries
-The free showcase co-locates the broker, cache and application. A restart can discard pending analyses; recalculation recreates them. For a production rollout, supply independently managed Kafka and Redis endpoints with authentication, add replicated storage, monitoring, abuse controls and load testing against a target SLO. Saved trips currently have device-local scope.
+```mermaid
+flowchart TD
+    UI["Angular trip planner"] --> API["Java 21 · Spring Boot API"]
+    API -->|Calculate costs| Budget["BudgetPlanner"]
+    API -->|Match interests| Model["Naive Bayes classifier"]
+    API -->|Look up alternatives| Cache[(Redis)]
+    API -->|Queue a cache miss| Broker[Apache Kafka]
+    Broker --> Advisor["ScenarioAdvisor consumer"]
+    Advisor -->|Reuse pricing rules| Budget
+    Advisor -->|Cache ranked savings| Cache
+```
 
-## Destination matching
-The Java API also trains a small multinomial naive Bayes classifier at startup on labelled travel-interest phrases. It uses add-one smoothing, ignores unknown terms, and returns matching words with its suggestion. This makes the suggestion interpretable without API keys. Its narrow training vocabulary limits coverage. The classifier never determines a monetary amount.
+- **Budget estimates** return synchronously. The pricing service accounts for shared rooms and includes the departure day when calculating meals and local travel. Estimates remain available during a Kafka or Redis outage.
+- **Savings comparisons** run asynchronously. On a cache miss, the API publishes the trip to Kafka and returns a ticket. The consumer prices shorter stays and destination swaps, ranks them by savings and writes the result to Redis for six hours. Angular polls for the result. Reprocessing the same trip writes to the same cache key.
+- **Destination matching** runs locally in Java. A small classifier trained on labelled phrases maps interests such as “tea gardens and misty hills” to Munnar and shows the words behind its suggestion.
+
+## Run locally
+
+```bash
+docker build -t travelbudget-ai .
+docker run --rm -p 8080:8080 travelbudget-ai
+```
+
+Open [localhost:8080](http://localhost:8080). The Docker build runs the Java tests and packages the Angular client. The Render portfolio deployment runs Spring Boot, Kafka and Redis on one free instance. Saved trips stay in the visitor’s browser. Pending comparisons can be regenerated after a restart.
+
+Developed by Pranit.
