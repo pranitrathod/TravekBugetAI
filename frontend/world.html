@@ -1,24 +1,42 @@
 <section class="advice" id="world">
-  <div class="eyebrow">WORLDWIDE PLANNER</div><h2>Where would you like to go?</h2>
-  <form (ngSubmit)="search()"><div class="pair">
-    <label>City or town<input name="destination" maxlength="100" [(ngModel)]="query" placeholder="e.g. Pune, Tokyo or USA"></label>
-    <label>Travel interests<input name="preferences" maxlength="200" [(ngModel)]="interests" placeholder="e.g. museums, architecture or hiking"></label>
-  </div><button class="primary" [disabled]="busy || mapBusy || !query.trim()">{{busy?'Finding destinations…':'Find destinations'}}</button></form>
-  <p role="status">{{status}}</p>
-  @for(city of matches;track city.id){<button class="saved" [disabled]="mapBusy" (click)="explore(city)">{{city.name}} · {{city.admin1}} · {{city.country}}</button>}
-  @if(selected){
-    <h2>{{selected.name}} trip costs</h2><p>Illustrative INR allowances. Edit the rates to match your dates and quotes. One room per two guests and one shared vehicle.</p>
+  <div class="eyebrow">WORLDWIDE PLANNER</div>
+  <h2>Estimate your trip</h2>
+  <form (ngSubmit)="search()" novalidate>
+    <label>Destination city<input name="destination" maxlength="100" [(ngModel)]="query" placeholder="e.g. Pune, Tokyo or New York"></label>
     <div class="pair">
-      <label>Nights<input type="number" min="1" [(ngModel)]="nights"></label><label>Travellers<input type="number" min="1" [(ngModel)]="guests"></label>
-      <label>Room per night (₹)<input type="number" min="0" [(ngModel)]="room"></label><label>Meals per person per day (₹)<input type="number" min="0" [(ngModel)]="meal"></label>
-      <label>Car per day (₹)<input type="number" min="0" [(ngModel)]="car"></label><label>Return fare per person (₹)<input type="number" min="0" [(ngModel)]="flight"></label>
-    </div><h3>Estimated group total · {{total()}}</h3>
-    <p role="status">{{mapBusy?'Looking up nearby places…':mapMessage}}</p>
-    @for(category of categories;track category){<h3>{{category}}</h3>
-      @for(place of items(category);track place.url){<a class="saved" style="display:inline-block" [href]="place.url" target="_blank" rel="noopener">{{place.name}}</a>}
-      @if(!mapBusy && !mapMessage && !items(category).length){<p>No named listings returned in the searched area.</p>}
+      <label>Travellers<input name="guests" type="number" min="1" max="30" [(ngModel)]="guests"></label>
+      <label>Nights<input name="nights" type="number" min="1" max="90" [(ngModel)]="nights"></label>
+    </div>
+    <button class="primary" [disabled]="busy || !query.trim()">{{busy ? 'Finding your city…' : 'Estimate my trip'}}</button>
+  </form>
+  <p role="status">{{status}}</p>
+  @for (city of matches; track city.id) {
+    <button class="saved" (click)="explore(city)">{{city.name}} · {{city.admin1}} · {{city.country}}</button>
+  }
+  @if (selected && budget) {
+    <h2>{{selected.name}}, {{selected.country}}</h2>
+    <h3>Estimated trip total · {{money(budget.total)}}</h3>
+    <p>{{money(budget.perPerson)}} per person. Planning ranges in INR use Mumbai as the departure city. Rates vary with dates, bookings and routes.</p>
+    @for (line of budget.lines; track line.label) {
+      <div class="row"><span><strong>{{line.label}}</strong><br><small>{{line.detail}}</small></span><strong>{{money(line.amount)}}</strong></div>
+    }
+    @if (budget.rail) {
+      <p><strong>Train / bus alternative · {{money(budget.rail)}}</strong> for the group, where routes operate. Replace the return flight allowance with this range when comparing.</p>
+    }
+    <p role="status">{{mapBusy ? 'Looking up hotels, attractions and rentals…' : mapMessage}}</p>
+    @for (category of categories; track category) {
+      <h3>{{category}}</h3>
+      @for (place of items(category); track place.url) {
+        <a class="saved" style="display:inline-block" [href]="place.url" target="_blank" rel="noopener">{{place.name}}</a>
+      }
+      @if (!mapBusy && !mapMessage && !items(category).length) {
+        <p>No named listings returned in the searched area.</p>
+      }
+      @if (category === 'Car rentals' && items(category).length) {
+        <p>Optional rental allowance · {{money(budget.car)}} for the group. Fuel, tolls and parking are separate.</p>
+      }
       <p><a [href]="maps(category)" target="_blank" rel="noopener"><u>Search {{category.toLowerCase()}} on Google Maps</u></a></p>
     }
-    <small>Directory data © OpenStreetMap contributors. Check dates, availability and prices with the provider.</small>
+    <small>Directory data © OpenStreetMap contributors. Check availability and prices with the provider.</small>
   }
 </section>

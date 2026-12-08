@@ -7,7 +7,7 @@ await build({
     contents: 'import "zone.js"; import "@angular/compiler"; void import("./frontend/main.ts");',
     resolveDir: process.cwd(),
   },
-  outfile: "dist/app-world.js",
+  outfile: "dist/app-trip.js",
   bundle: true,
   minify: true,
   format: "esm",
@@ -25,4 +25,4 @@ for (const asset of ["styles.css", "assets"]) {
 }
 
 const html = await readFile("frontend/index.html", "utf8");
-await writeFile("dist/index.html", html.replace("/app.js", "/app-world.js"));
+await writeFile("dist/index.html", html.replace("/app.js", "/app-trip.js"));
