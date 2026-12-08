@@ -25,6 +25,18 @@
       <p><strong>Train / bus alternative · {{money(budget.rail)}}</strong> for the group, where routes operate. Replace the return flight allowance with this range when comparing.</p>
     }
     <p role="status">{{mapBusy ? 'Looking up hotels, attractions and rentals…' : mapMessage}}</p>
+    <section class="card">
+      <h3>Ask about {{selected.name}}</h3>
+      <p>Explore your trip costs and local listings. Compatible browsers can use on-device AI and may download a model on first use.</p>
+      @for (turn of conversation; track $index) {
+        <p><strong>{{turn.question}}</strong></p>
+        <p style="white-space:pre-line">{{turn.answer}}</p><small>{{turn.source}}</small>
+      }
+      <form (ngSubmit)="askGuide()">
+        <label>Your question<input name="question" [(ngModel)]="question" maxlength="500" placeholder="Which sights can I visit on a budget?"></label>
+        <button class="primary" [disabled]="answering || mapBusy || !question.trim()">{{answering ? 'Preparing answer…' : 'Ask trip guide'}}</button>
+      </form>
+    </section>
     <section class="trip-guide"><div class="eyebrow">CITY GUIDE</div><h2>Explore {{selected.name}}</h2>
     <p>{{tripGuests}} travellers · {{tripNights}} nights. Start with sights tagged free, then parks, gardens and viewpoints.</p>
     @for (day of itinerary; track $index) {
